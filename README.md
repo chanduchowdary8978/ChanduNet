@@ -20,42 +20,69 @@ I defined the system as distinct components with explicit responsibilities:
 
 ## System architecture
 
-```text
-                 BROWSER PROCESS
-        +-----------------------------+
-        | Chromium / Firefox Extension|
-        | Tab + request metadata       |
-        +--------------+--------------+
-                       |
-                 Native Messaging
-                       |
-                       v
-        +-----------------------------+
-        | chandunet-host.exe          |
-        | Browser message relay       |
-        +--------------+--------------+
-                       |
-                Length-framed JSON
-                       |
-                       v
-        +-----------------------------+
-        | chandunet-core.exe          |
-        | Rust / Tokio runtime        |
-        | Monitoring + command router|
-        | Windows telemetry           |
-        | SQLite persistence          |
-        +--------------+--------------+
-                       ^
-                       |
-                Current-user pipe
-                       |
-        +--------------+--------------+
-        | Tauri + React dashboard     |
-        | Overview / Network / Traffic|
-        | Settings                    |
-        +-----------------------------+
+ChanduNet is designed as a local, multi-process system. Each process has a narrow responsibility, and the Core is the authority for monitoring state, IPC commands and durable records.
+
+```mermaid
+flowchart TB
+    subgraph BROWSER["Browser layer"]
+      EXT["Chromium / Firefox extensions<br/>Tabs · Request metadata · Byte state"]
+      NM["Native Messaging transport"]
+      HOST["chandunet-host.exe<br/>Message relay"]
+      EXT --> NM --> HOST
+    end
+    subgraph CORE["Windows Core · Rust / Tokio"]
+      INGEST["Browser batch ingestion"]
+      ROUTER["Typed command router"]
+      MON["Monitoring scheduler"]
+      PLATFORM["Windows telemetry adapters<br/>Interfaces · Connections · WLAN · ICMP"]
+      MODEL["Telemetry model<br/>Measured · Estimated · Unknown · Unavailable"]
+      STORE[("SQLite persistence<br/>Batches · Aggregates · History")]
+      INGEST --> MODEL
+      MON --> PLATFORM --> MODEL
+      ROUTER --> MON
+      MODEL <--> STORE
+    end
+    subgraph DESKTOP["Desktop client"]
+      UI["Tauri + React dashboard<br/>Overview · Network · Traffic · Settings"]
+      IPC["Current-user named pipe<br/>Bounded, length-framed messages"]
+      UI <--> IPC <--> ROUTER
+    end
+    HOST -->|Validated browser messages| INGEST
+    STORE -->|Aggregates and history| UI
+    classDef browser fill:#e8f1ff,stroke:#356ac3,color:#142b4d
+    classDef core fill:#f1eaff,stroke:#7952b3,color:#30204b
+    classDef desktop fill:#e6f5ed,stroke:#27835a,color:#153d2b
+    class EXT,NM,HOST browser
+    class INGEST,ROUTER,MON,PLATFORM,MODEL,STORE core
+    class UI,IPC desktop
 ```
 
+## Telemetry data flow and trust boundaries
+
+```mermaid
+flowchart LR
+    B["Browser extension events<br/>Tab / hostname / request bytes"]
+    W["Windows telemetry APIs<br/>Adapter / connection / WLAN"]
+    BATCH["Stable browser batches<br/>IDs · Retry · Acknowledgement"]
+    IPC["Core ingestion and typed IPC"]
+    NORMALIZE["Normalize with provenance<br/>Source · Scope · Confidence"]
+    DB[("SQLite<br/>Deduplicated durable records")]
+    QUERY["Dashboard query model"]
+    VIEW["Overview · Network · Traffic"]
+    B --> BATCH --> IPC
+    W --> IPC
+    IPC --> NORMALIZE --> DB --> QUERY --> VIEW
+    NOTE["Do not equate adapter totals,<br/>browser request bytes and estimates"]
+    NORMALIZE -. measurement semantics .-> NOTE
+    classDef source fill:#e8f1ff,stroke:#356ac3,color:#142b4d
+    classDef process fill:#f1eaff,stroke:#7952b3,color:#30204b
+    classDef data fill:#e6f5ed,stroke:#27835a,color:#153d2b
+    class B,W source
+    class BATCH,IPC,NORMALIZE,QUERY process
+    class DB,VIEW data
+```
+
+**Data semantics:** telemetry retains its source and confidence. Missing or unsupported measurements remain unknown/unavailable—not silently converted to zero. Browser-level and adapter-level measurements are complementary, not additive.
 ## Main data flows
 
 ### Browser usage flow
