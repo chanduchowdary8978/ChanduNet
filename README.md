@@ -1,68 +1,132 @@
-# ChanduNet — Human-Designed Network Intelligence, AI-Assisted Implementation
+# ChanduNet — Human-Designed Windows Network Intelligence System
 
-**A Windows 11 network-monitoring system with a native Core, browser companion, local IPC, SQLite storage and a Tauri dashboard.**
+**I designed the multi-process architecture, telemetry model, browser integration, IPC boundaries, persistence flows, privacy rules and desktop experience. AI coding tools generated the implementation under my direction.**
 
-> **Engineering approach:** The project owner directed the product requirements, system architecture, process boundaries, browser integration, data flows, privacy expectations, feature behaviour and iterative remediation. AI coding tools generated the source code under that direction. This is human-directed system design with AI-assisted implementation—not a claim of manually authored source code.
+ChanduNet is a Windows network-monitoring and DNS-intelligence application designed as a collection of cooperating processes: a Rust monitoring Core, browser extensions, a Native Messaging host, a local IPC contract, SQLite persistence and a Tauri/React dashboard.
 
-## What it is
+The engineering focus is on how measurements from different layers of a Windows machine and its browsers can be collected, represented, persisted and presented without pretending that unlike metrics are directly interchangeable.
 
-The application is designed to bring together Windows network telemetry, browser-level domain/tab usage, DNS tools, connection visibility and a local desktop dashboard. It is built as multiple cooperating processes rather than a single monolithic UI.
+## What I designed
 
-The active source tree is under ChanduNet/. The detailed source README and technical documents are there.
+I defined the system as distinct components with explicit responsibilities:
 
-## Architecture
+- **Core runtime:** owns monitoring tasks, local state, telemetry collection, IPC and persistence.
+- **Browser companion:** observes browser request metadata and tab/domain usage through extension APIs.
+- **Native Messaging host:** bridges browser extension messages to the local Core.
+- **Local IPC:** provides a bounded, typed command surface for the dashboard and browser integration.
+- **SQLite layer:** persists usage aggregates, browser batches and local history.
+- **Desktop dashboard:** exposes overview, network, traffic and settings workflows.
+- **Windows platform layer:** integrates network interfaces, connection tables, ICMP, WLAN, ETW and lifecycle facilities where supported.
 
-    Browser extension
-          |
-          | Native Messaging
-          v
-    chandunet-host.exe
-          |
-          | current-user named pipe
-          v
-    chandunet-core.exe  <---- ETW / IP Helper / ICMP / WLAN
-          |
-          +---- SQLite
-          ^
-          |
-    Tauri + React dashboard
+## System architecture
 
-The Core owns monitoring and persistence. The browser extension observes browser request metadata and sends bounded batches through a native-messaging host. The dashboard uses a typed IPC request surface. The design uses a current-user-only named pipe and a closed request enum rather than exposing a local HTTP API.
+```text
+                 BROWSER PROCESS
+        +-----------------------------+
+        | Chromium / Firefox Extension|
+        | Tab + request metadata       |
+        +--------------+--------------+
+                       |
+                 Native Messaging
+                       |
+                       v
+        +-----------------------------+
+        | chandunet-host.exe          |
+        | Browser message relay       |
+        +--------------+--------------+
+                       |
+                Length-framed JSON
+                       |
+                       v
+        +-----------------------------+
+        | chandunet-core.exe          |
+        | Rust / Tokio runtime        |
+        | Monitoring + command router|
+        | Windows telemetry           |
+        | SQLite persistence          |
+        +--------------+--------------+
+                       ^
+                       |
+                Current-user pipe
+                       |
+        +--------------+--------------+
+        | Tauri + React dashboard     |
+        | Overview / Network / Traffic|
+        | Settings                    |
+        +-----------------------------+
+```
 
-## Designed capabilities
+## Main data flows
 
-- Adapter-level traffic and throughput.
-- Browser, tab and registrable-domain usage from browser extensions.
-- Separate measured, estimated, cached and unknown-size counters.
-- Network quality, latency, jitter, packet loss, disconnections and Wi-Fi information.
-- TCP/UDP connection snapshots with process association where supported.
-- DNS resolver benchmarking, Windows DNS cache flush and reversible system DNS configuration.
-- Local SQLite history and CSV export.
-- Background Core lifecycle, crash supervision, global shortcut and optional tray.
-- Chromium-family and Firefox extension manifests with Native Messaging integration.
+### Browser usage flow
+The extension observes tab and request lifecycle events, collects hostname-level metadata and byte counters, distinguishes measured, estimated and unknown sizes, batches updates and sends them through Native Messaging. The host relays the messages to the Core. Stable batch IDs and transactional persistence are used to make retries idempotent.
 
-## Critical implementation boundaries
+### Windows telemetry flow
+The Core samples adapter-level traffic and collects supported connection, quality and Wi-Fi information through Windows facilities. These measurements have different scopes: adapter totals, browser request bytes and future per-process telemetry should not be treated as the same quantity or expected to sum exactly.
 
-This source revision deliberately disables ETW per-process byte attribution and DNS event parsing because the previous implementation relied on assumed event IDs and fixed offsets without runtime TDH schema decoding. Their absence must not be interpreted as zero traffic. Browser Chromium sizes may be estimates; unknown sizes are reported separately. The system does not implement a transparent DNS cache/proxy.
+### Dashboard flow
+The dashboard sends typed commands through the local IPC interface. The Core owns monitoring state and persistence; the dashboard is a client, not the authority for telemetry or stored records.
 
-The repository README explicitly says this revision has not been built, run, tested or benchmarked as a complete Windows release. It records static type-checking only. RAM/CPU targets are unmeasured, and the MSVC release build and installer scripts were not executed. See ChanduNet/docs/REMEDIATION_STATUS.md.
+## Engineering decisions and why they matter
 
-## Technology
+### 1. Multi-process design instead of one monolithic desktop app
+I separated the Core's monitoring lifetime from the dashboard lifetime. Closing the UI should not inherently terminate background monitoring. A supervised Core process can be restarted independently, while the browser host has a lifecycle tied to its browser profile.
 
-Rust/Tokio, windows-sys, SQLite, Tauri 2, React, TypeScript, Tailwind, Recharts, Vite, browser WebExtensions and PowerShell installation scripts.
+### 2. Named-pipe IPC instead of a local HTTP server
+The design uses a current-user Windows named pipe, a closed Rust request enum, bounded messages and remote-client rejection. This keeps the control interface local and avoids exposing a listening HTTP endpoint for internal desktop communication. The pipe is still accessible to processes running as the same user; it is not a sandbox.
 
-## Documentation
+### 3. Browser APIs complement operating-system telemetry
+Windows adapter counters cannot identify which browser tab or domain generated a request. Browser extension APIs add tab/domain context, while Windows APIs provide machine-level network information. The two sources are complementary, not interchangeable.
 
-- ChanduNet/README.md — source project overview and limitations
-- ChanduNet/docs/ARCHITECTURE.md — process, runtime, IPC and data design
-- ChanduNet/docs/REMEDIATION_STATUS.md — corrections and deliberately disabled features
-- ChanduNet/docs/PRIVACY.md — data collection and local storage boundaries
-- ChanduNet/docs/DNS_CONFIGURATION.md — DNS capabilities and limits
-- docs/ARCHITECTURE.md — portfolio-level architecture overview
-- docs/IMPLEMENTATION.md — feature and implementation map
-- docs/AI_ASSISTED_DEVELOPMENT.md — project-owner contribution model
-- docs/DEVELOPMENT.md and docs/TESTING.md — setup and verification
+### 4. Explicit measured, estimated, unknown and unavailable states
+Browser transfer sizes can be estimated from response metadata; some requests do not expose a size. ETW parsing for per-process attribution and DNS event history is deliberately disabled in this source revision until runtime TDH schema decoding is implemented and validated. Missing telemetry must not be reported as zero.
 
-## Project positioning
+### 5. Durable batch acknowledgement
+Browser usage is sent in batches. Stable IDs, Core-side deduplication and transactional persistence are designed to prevent duplicate counting and loss around acknowledgement/retry boundaries. The extension retains an in-flight batch until the Core acknowledges it.
 
-**Human-designed systems architecture · AI-assisted Rust, browser and desktop implementation.**
+### 6. Bounded runtime and IPC
+The architecture places limits on clients, message sizes, tabs, pending rows, DNS events and tracked connections. This reduces the chance that one browser profile, large message or noisy event source can cause unbounded memory growth.
+
+### 7. Local-first persistence and privacy
+SQLite stores local history and aggregates. The documented privacy model avoids full URLs, query strings, page contents, cookies and form data. The system does not use accounts or upload telemetry.
+
+### 8. Fail closed when telemetry schemas are uncertain
+The previous ETW parsing approach used assumed event IDs and fixed offsets. Rather than continue presenting potentially incorrect measurements, this revision disables per-process ETW and DNS event parsing until schema-aware decoding can be implemented and validated. This is a deliberate correctness decision, not a claim that those features currently work.
+
+## Implementation structure
+
+| Area | Responsibility |
+|---|---|
+| `src/engine/`, `src/main.rs` | Core lifecycle, runtime and command handling |
+| `src/ipc/` | Named-pipe protocol and typed request messages |
+| `src/platform/` | Windows-specific APIs and lifecycle |
+| `src/monitoring/`, `src/network/` | Sampling, quality and connection information |
+| `src/browser/`, `extensions/` | Browser message ingestion and extension logic |
+| `src/database/`, `migrations/` | SQLite schema and persistence |
+| `native-messaging/` | Browser host registration and manifests |
+| `frontend/` | Tauri/React desktop dashboard |
+| `scripts/`, `installer/` | Packaging, installation and Windows configuration |
+
+## Technology choices
+
+Rust, Tokio, windows-sys, SQLite, Tauri 2, React, TypeScript, Tailwind, Recharts, Vite, browser WebExtensions and PowerShell.
+
+## AI-assisted implementation
+
+I directed the product requirements, process boundaries, telemetry model, browser integration, IPC design, persistence behaviour, privacy expectations and remediation priorities. AI coding tools generated the Rust, TypeScript, JavaScript and PowerShell implementation from those specifications. I refined the design and implementation through source review and iterative corrections. I do not claim to have manually authored every line.
+
+## Build and verification status
+
+The current source revision has not been built, run, tested or benchmarked as a complete Windows release. Static checks are not runtime validation. Per-process ETW attribution and DNS query history are deliberately unavailable pending schema-aware decoding; RAM, CPU, startup and high-tab performance targets are unmeasured. See [ChanduNet remediation status](ChanduNet/docs/REMEDIATION_STATUS.md) and [Testing](docs/TESTING.md).
+
+## Detailed engineering notes
+
+- [System architecture](docs/ARCHITECTURE.md)
+- [Feature implementation map](docs/IMPLEMENTATION.md)
+- [AI-assisted development and my contribution](docs/AI_ASSISTED_DEVELOPMENT.md)
+- [Development guide](docs/DEVELOPMENT.md)
+- [Testing and verification](docs/TESTING.md)
+- [Privacy model](ChanduNet/docs/PRIVACY.md)
+- [Remediation status](ChanduNet/docs/REMEDIATION_STATUS.md)
+
+**Portfolio theme: I design systems across process, platform and data boundaries; AI coding tools help turn those designs into software.**
