@@ -1,3 +1,7 @@
+# Human-Directed System Design · AI-Assisted Implementation
+
+This architecture was specified and directed by the project owner; AI coding tools generated the implementation. Runtime and performance claims remain subject to the verification boundaries documented below.
+
 # Architecture
 
 ## Processes
