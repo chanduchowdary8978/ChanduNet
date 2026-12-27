@@ -1,0 +1,16 @@
+[package]
+name = "chandunet-dashboard"
+version.workspace = true
+edition.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+serde_json = "1"
+chandunet = { path = "../..", default-features = false }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

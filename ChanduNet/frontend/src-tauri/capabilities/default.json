@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Only the two application commands and core defaults",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

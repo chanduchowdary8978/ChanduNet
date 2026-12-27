@@ -1,0 +1,12 @@
+Windows Registry Editor Version 5.00
+
+; OPTIONAL, for managed machines only. Force-installs the companion AFTER you have published it
+; to a store. Replace <STORE_EXTENSION_ID> with the ID the store assigned, then also run:
+;   register-native-host.ps1 -ExtensionId <STORE_EXTENSION_ID>
+; ChanduNet never applies this file itself.
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist]
+"1"="<STORE_EXTENSION_ID>;https://clients2.google.com/service/update2/crx"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist]
+"1"="<STORE_EXTENSION_ID>;https://edge.microsoft.com/extensionwebstorebase/v1/crx"

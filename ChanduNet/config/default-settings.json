@@ -1,0 +1,19 @@
+{
+  "theme": "dark",
+  "retention_days": 90,
+  "monitoring_enabled": true,
+  "start_with_windows": true,
+  "tray_enabled": false,
+  "hotkey": "Ctrl+Alt+N",
+  "quality_enabled": true,
+  "ping_target": "1.1.1.1",
+  "quality_interval_s": 15,
+  "connections_interval_s": 5,
+  "connection_history": true,
+  "dns_observe": true,
+  "dns_history": true,
+  "store_full_hostnames": false,
+  "tab_history": true,
+  "custom_dns": [],
+  "export_dir": ""
+}

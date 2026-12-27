@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ChanduNet</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <h1>ChanduNet Companion</h1>
+  <button id="grant" hidden>Allow network measurement</button>
+  <dl>
+    <dt>Browser</dt>
+    <dd><select id="browser">
+      <option>Google Chrome</option><option>Microsoft Edge</option><option>Brave</option>
+      <option>Firefox</option><option>Opera</option><option>Vivaldi</option>
+    </select></dd>
+    <dt>Current tab</dt><dd id="tab">-</dd>
+    <dt>Domain</dt><dd id="domain">-</dd>
+    <dt>Requests (cached)</dt><dd id="requests">-</dd>
+    <dt>Downloaded, measured</dt><dd id="rxm">-</dd>
+    <dt>Downloaded, estimated</dt><dd id="rxe">-</dd>
+    <dt>Uploaded</dt><dd id="tx">-</dd>
+    <dt>Size unknown</dt><dd id="unsized">-</dd>
+    <dt>Native host</dt><dd id="host">-</dd>
+    <dt>ChanduNet Core</dt><dd id="core">-</dd>
+  </dl>
+  <p>Detailed analytics are in the ChanduNet dashboard.</p>
+  <script src="popup.js"></script>
+</body>
+</html>

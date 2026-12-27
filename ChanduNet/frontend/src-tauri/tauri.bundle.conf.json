@@ -1,0 +1,15 @@
+{
+  "bundle": {
+    "externalBin": ["binaries/chandunet-core", "binaries/chandunet-host"],
+    "resources": {
+      "../../scripts/dns.ps1": "scripts/dns.ps1",
+      "../../scripts/register-native-host.ps1": "scripts/register-native-host.ps1",
+      "../../scripts/unregister-native-host.ps1": "scripts/unregister-native-host.ps1",
+      "../../scripts/configure-browsers.ps1": "scripts/configure-browsers.ps1",
+      "../../dist/extensions": "extensions"
+    },
+    "windows": {
+      "nsis": { "installMode": "perMachine", "installerHooks": "../../installer/windows/hooks.nsh" }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+:root { color-scheme: dark; }
+body { width: 300px; margin: 0; padding: 14px; background: #0f172a; color: #e2e8f0; font: 13px "Segoe UI", system-ui, sans-serif; }
+h1 { margin: 0 0 10px; font-size: 14px; color: #38bdf8; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; }
+dt { color: #94a3b8; }
+dd { margin: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+p { color: #64748b; font-size: 11px; margin: 12px 0 0; }
+select, button { font: inherit; background: #1e293b; color: inherit; border: 1px solid #334155; border-radius: 4px; }
+button { width: 100%; padding: 6px; margin-bottom: 10px; cursor: pointer; }

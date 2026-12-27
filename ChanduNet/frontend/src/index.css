@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { --bg: 11 17 32; --panel: 19 28 49; --line: 39 52 79; --ink: 226 232 240; --muted: 135 150 175; --accent: 56 189 248; color-scheme: dark; }
+:root.light { --bg: 244 246 250; --panel: 255 255 255; --line: 218 224 233; --ink: 20 30 48; --muted: 90 104 128; --accent: 2 112 190; color-scheme: light; }
+body { @apply bg-bg text-ink text-sm; font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+
+@layer components {
+  .btn { @apply rounded border border-line bg-panel px-3 py-1.5 hover:border-accent disabled:opacity-50; }
+  .field { @apply rounded border border-line bg-bg px-2 py-1.5 outline-none focus:border-accent; }
+}

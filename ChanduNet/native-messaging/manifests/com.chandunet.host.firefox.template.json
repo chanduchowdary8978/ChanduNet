@@ -1,0 +1,7 @@
+{
+  "name": "com.chandunet.host",
+  "description": "ChanduNet native messaging host",
+  "path": "<INSTALL_DIR>\\chandunet-host.exe",
+  "type": "stdio",
+  "allowed_extensions": ["companion@chandunet.local"]
+}

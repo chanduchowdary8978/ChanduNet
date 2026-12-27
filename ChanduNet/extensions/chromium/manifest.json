@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "ChanduNet Browser Companion",
+  "short_name": "ChanduNet",
+  "version": "1.0.1",
+  "description": "Local, per-tab network usage for ChanduNet. Sends nothing to the internet.",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7VSBgnwtf3nFYZ7vnxlp5CabHQlMWHuBdD+vBovZubTmwXuGGbTxiLRif7Ii+CLL2JO3jh9gnCy5Mgv2lfjgGoO84GKaXHXJ9YaLaxqN11KyeL+FQXPb8XE9FJGZpasKLAp9j1KuAtzFXAeyCcLhXl5wA3BAr8TCh0UapT7i1WMeBbobrkeRqlnTNa3UhQvN31CxnFEly6NCiX3+++1i7o12bv5akSdMwDoDiVUqE//JrTi4R+fcESSMzpPGeNNJQ6IVogypoJBaiTiMEAHhwwc88CoNf6JWhPlLNUTCtyB21SO0gwvwC4I1EzPBdTeMwcO2tUpwUvUgaawS3VmUGQIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "webRequest",
+    "storage",
+    "alarms"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/16x16.png",
+      "32": "icons/32x32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16x16.png",
+    "48": "icons/48x48.png",
+    "128": "icons/128x128.png"
+  },
+  "host_permissions": [
+    "<all_urls>"
+  ]
+}

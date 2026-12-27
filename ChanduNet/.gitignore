@@ -1,0 +1,6 @@
+/target/
+/dist/
+node_modules/
+frontend/dist/
+frontend/src-tauri/binaries/
+frontend/src-tauri/gen/
